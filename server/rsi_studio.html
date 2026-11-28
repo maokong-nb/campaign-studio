@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Campaign Studio · LangGraph RSI 策略自进化与 HITL 治理台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f3f1ec; --card: #ffffff; --card-alt: #f8faf9; --fg: #0f172a; --body: #334155; --mut: #64748b; --line: #e2e8f0;
+      --teal: #0f766e; --teal-soft: rgba(15,118,110,.11); --amber: #d97706; --amber-soft: rgba(217,119,6,.13);
+      --bad: #dc2626; --bad-soft: rgba(220,38,38,.10); --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--body); font: 14px/1.55 "Plus Jakarta Sans", "Microsoft YaHei", sans-serif; }
+    .topbar { background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1440px; margin: 0 auto; padding: 11px 22px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg,#0f766e,#0d9488); color: #fff; font: 700 13px var(--mono); display: grid; place-items: center; }
+    .brand h1 { margin: 0; font-size: 16px; color: var(--fg); }
+    .brand small { display: block; font-size: 11.5px; color: var(--mut); }
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill { font: 600 11.5px var(--mono); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-alt); color: var(--fg); text-decoration: none; }
+    .pill.ok { border-color: rgba(15,118,110,.3); background: var(--teal-soft); color: var(--teal); }
+    .pill.warn { border-color: rgba(217,119,6,.35); background: var(--amber-soft); color: #b45309; }
+
+    .wrap { max-width: 1440px; margin: 16px auto 28px; padding: 0 22px; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(15,23,42,.03); }
+    .phead { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .ptitle { margin: 0; font-size: 15px; font-weight: 700; color: var(--fg); display: flex; align-items: center; gap: 8px; }
+    .tag { font: 600 10.5px var(--mono); padding: 2px 7px; border-radius: 5px; background: var(--teal-soft); color: var(--teal); }
+    .tag.amber { background: var(--amber-soft); color: #b45309; }
+
+    /* 5-Node LangGraph Topology Bar */
+    .graph-flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 960px) { .graph-flow { grid-template-columns: 1fr; } }
+    .gnode {
+      border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--card-alt);
+      position: relative; transition: all .2s;
+    }
+    .gnode.done { border-color: rgba(15,118,110,.45); background: #f0fdfa; }
+    .gnode.interrupted { border-color: var(--amber); background: var(--amber-soft); box-shadow: 0 0 0 2px rgba(217,119,6,.2); }
+    .gnode.rejected { border-color: var(--bad); background: var(--bad-soft); }
+    .gnode small { font: 600 10.5px var(--mono); color: var(--mut); display: block; }
+    .gnode strong { display: block; font-size: 13px; color: var(--fg); margin: 2px 0; }
+    .gnode span { font-size: 11.5px; color: var(--mut); }
+
+    .grid { display: grid; grid-template-columns: minmax(340px, 4.5fr) minmax(480px, 7.5fr); gap: 16px; align-items: start; }
+    @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+
+    button { font: 600 12.5px inherit; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--card-alt); color: var(--fg); }
+    button.primary { background: var(--teal); color: #fff; border-color: var(--teal); }
+    button.amber { background: var(--amber); color: #fff; border-color: var(--amber); }
+    button.danger { background: var(--bad); color: #fff; border-color: var(--bad); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+    .hitl-box { border: 1.5px solid var(--amber); background: #fffbeb; border-radius: 12px; padding: 14px; margin-top: 12px; }
+    .hitl-box h3 { margin: 0 0 6px; font-size: 14px; color: #92400e; }
+    .trial-row { display: flex; justify-content: space-between; font: 12px var(--mono); padding: 4px 0; border-top: 1px dashed rgba(217,119,6,.3); }
+
+    textarea { width: 100%; min-height: 64px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font: inherit; }
+    .out-pre { margin: 10px 0 0; background: #0f172a; color: #e2e8f0; border-radius: 9px; padding: 10px 12px; font: 11.5px/1.5 var(--mono); max-height: 220px; overflow: auto; }
+
+    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 720px) { .charts { grid-template-columns: 1fr; } }
+    .chart-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--card-alt); }
+    .chart-box h3 { margin: 0 0 8px; font-size: 13px; color: var(--fg); display: flex; justify-content: space-between; }
+    .w-row { display: grid; grid-template-columns: 115px 1fr 56px; gap: 8px; align-items: center; font-size: 12px; margin-bottom: 7px; }
+    .w-track { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; }
+    .w-fill { height: 100%; background: var(--teal); border-radius: 999px; }
+
+    .hidden-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 8px; margin-top: 10px; }
+    .hcase { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font: 11.5px var(--mono); background: var(--card-alt); display: flex; justify-content: space-between; }
+    .hcase.improved { border-color: rgba(15,118,110,.4); background: #f0fdfa; color: var(--teal); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="mark">LG</div>
+        <div>
+          <h1>Campaign Studio · LangGraph RSI 策略自进化与 HITL 治理台</h1>
+          <small>5-Node LangGraph StateGraph · SqliteSaver Checkpointer · Human-in-the-Loop Interrupt · Held-Out Guardrails</small>
+        </div>
+      </div>
+      <div class="pills">
+        <span class="pill ok" id="strat-pill">Strategy v0 · Gen 0</span>
+        <span class="pill" id="score-pill">Hidden Eval: --</span>
+        <a class="pill" href="/" target="_blank">活动落地页编辑器 ↗</a>
+        <a class="pill" href="/docs" target="_blank">API 文档 ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel">
+      <div class="phead">
+        <h2 class="ptitle">LangGraph 5 节点显式状态机 <span class="tag" id="graph-status">READY</span></h2>
+        <span style="font:12px var(--mono);color:var(--mut)" id="thread-label">thread_id: --</span>
+      </div>
+      <div class="graph-flow" id="graph-flow"></div>
+    </section>
+
+    <div class="grid">
+      <div>
+        <section class="panel">
+          <div class="phead">
+            <h2 class="ptitle">RSI 策略自进化与 HITL 审批门 <span class="tag amber">INTERRUPT()</span></h2>
+          </div>
+          <p style="margin:0 0 8px;font-size:13px;color:var(--mut)">
+            点击「提议演化」后，LangGraph 将回放失败轨迹、学习 Laplace 权重并完成 A/B 分叉试验，随后在 <strong>Node 4</strong> 挂起等待人工审批晋升。
+          </p>
+          <div class="btn-row">
+            <button class="primary" id="propose-btn" type="button">1. 提议策略演化 (LangGraph Propose)</button>
+          </div>
+          <div class="hitl-box" id="hitl-box" hidden>
+            <h3>⚠ HITL 中断等待审批：是否晋升候选策略？</h3>
+            <div id="hitl-details" style="font-size:12.5px"></div>
+            <div class="btn-row">
+              <button class="primary" id="approve-btn" type="button">✓ 批准晋升并运行隐藏集验收</button>
+              <button class="danger" id="reject-btn" type="button">✕ 拒绝晋升（保留原策略）</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="phead">
+            <h2 class="ptitle">活动规则生成实测 <span class="tag">LIVE PROMPT → CONFIG</span></h2>
+          </div>
+          <textarea id="prompt-input">发券上限改为八百张，会员专享，行动按钮改为「马上领」</textarea>
+          <div class="btn-row">
+            <button class="primary" id="gen-btn" type="button">调用当前策略生成活动配置</button>
+          </div>
+          <pre class="out-pre" id="gen-out">等待测试：未演化前“八百张 / 会员专享 / 行动按钮”等新表达可能无法完整识别；审批晋升后再次点击即可看到策略进化效果。</pre>
+        </section>
+      </div>
+
+      <div>
+        <section class="panel">
+          <div class="phead">
+            <h2 class="ptitle">A/B 分叉对比与权重学习 <span class="tag" id="comp-meta">离线验证闭环</span></h2>
+          </div>
+          <div class="charts">
+            <div class="chart-box">
+              <h3>隐藏集通过率对比 <span class="tag" id="gain-tag">--</span></h3>
+              <svg id="bar-svg" viewBox="0 0 340 155" style="width:100%;height:155px;display:block"></svg>
+            </div>
+            <div class="chart-box">
+              <h3>学习后的排序权重 (Weights)</h3>
+              <div id="weights-bars"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="phead">
+            <h2 class="ptitle">隐藏测试集逐项验收矩阵 (Held-Out Guardrail) <span class="tag" id="hidden-meta">--</span></h2>
+          </div>
+          <div class="hidden-grid" id="hidden-grid"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let topology = { nodes: [] }, currentRev = 1, activeThread = null;
+
+    function renderGraph(doneNodes = [], interruptNode = null, rejected = false) {
+      $("graph-flow").innerHTML = topology.nodes.map((n) => {
+        let cls = "";
+        if (n.id === interruptNode) cls = "interrupted";
+        else if (rejected && n.id === "promote_and_verify") cls = "rejected";
+        else if (doneNodes.includes(n.id)) cls = "done";
+        return `<div class="gnode ${cls}"><small>${n.desc}</small><strong>${n.label}</strong><span>${
+          cls === "interrupted" ? "⏸ 等待人工审批" : (cls === "done" ? "✓ 已完成" : (cls === "rejected" ? "✕ 已拒绝" : "待执行"))
+        }</span></div>`;
+      }).join("");
+    }
+
+    function renderReport(report) {
+      if (!report) return;
+      const cmp = report.comparison || {};
+      const total = report.total || cmp.total || 13;
+      $("score-pill").textContent = `Hidden Eval: ${report.before}/${total} → ${report.after}/${total}`;
+      $("gain-tag").textContent = `+${report.after - report.before} cases`;
+      $("hidden-meta").textContent = `${report.after}/${total} Passed`;
+
+      const bars = [
+        { label: "Baseline", val: cmp.baseline ?? report.before, color: "#94a3b8" },
+        { label: "Old Ranker", val: cmp.oldImprover ?? report.before, color: "#d97706" },
+        { label: "LangGraph RSI", val: cmp.newImprover ?? report.after, color: "#0f766e" },
+      ];
+      $("bar-svg").innerHTML = bars.map((b, i) => {
+        const h = Math.round((b.val / Math.max(1, total)) * 100);
+        const x = 36 + i * 98, y = 122 - h;
+        return `<rect x="${x}" y="${y}" width="54" height="${h}" rx="6" fill="${b.color}"/>
+          <text x="${x + 27}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">${b.val}/${total}</text>
+          <text x="${x + 27}" y="142" text-anchor="middle" font-size="11" fill="#64748b">${b.label}</text>`;
+      }).join("");
+
+      const wAfter = report.weightsAfter || {};
+      const keys = ["quantityAlias", "audienceAlias", "labelAlias", "recoverTimeout"];
+      $("weights-bars").innerHTML = keys.map((k) => {
+        const v = wAfter[k] ?? 0;
+        const pct = Math.min(100, Math.round(v * 100));
+        return `<div class="w-row"><code>${k}</code><div class="w-track"><div class="w-fill" style="width:${pct}%"></div></div><span style="font-family:var(--mono);text-align:right">${v}</span></div>`;
+      }).join("");
+
+      $("hidden-grid").innerHTML = (report.hiddenCases || []).map((c) => `
+        <div class="hcase ${!c.before && c.after ? 'improved' : ''}">
+          <span>${c.id}</span>
+          <span>${c.before ? '✓' : '✗'} → ${c.after ? '✓' : '✗'}</span>
+        </div>`).join("");
+    }
+
+    async function boot() {
+      topology = await (await fetch("/api/agent/graph")).json();
+      renderGraph();
+      const st = await (await fetch("/api/state")).json();
+      currentRev = st.revision;
+      const sg = st.strategy || {};
+      $("strat-pill").textContent = `Strategy v${sg.version || 0} · Gen ${(sg.improver || {}).generation || 0}`;
+      const rep = await (await fetch("/api/agent/report")).json();
+      if (rep) renderReport(rep);
+    }
+
+    $("propose-btn").onclick = async () => {
+      $("propose-btn").disabled = true;
+      const res = await (await fetch("/api/agent/evolve/propose", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ revision: currentRev })
+      })).json();
+      activeThread = res.thread_id;
+      $("thread-label").textContent = `thread_id: ${activeThread}`;
+      $("graph-status").textContent = "AWAITING HITL APPROVAL";
+      $("graph-status").className = "tag amber";
+      renderGraph(res.trace || [], "hitl_approval_gate");
+      const p = res.proposal || {};
+      $("hitl-details").innerHTML = `<div>候选特性：<code>${(p.candidateFlags || []).join(", ") || "无"}</code></div>` +
+        (p.newTrials || []).map(t => `<div class="trial-row"><span>${t.candidate}</span><span>gain=+${t.gain} · ${t.accepted ? "建议晋升" : "跳过"}</span></div>`).join("");
+      $("hitl-box").hidden = false;
+      $("propose-btn").disabled = false;
+    };
+
+    async function sendDecision(approved) {
+      if (!activeThread) return;
+      $("approve-btn").disabled = $("reject-btn").disabled = true;
+      const res = await (await fetch("/api/agent/evolve/decide", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ revision: currentRev, thread_id: activeThread, approved })
+      })).json();
+      currentRev = res.revision;
+      const sg = res.strategy || {};
+      $("strat-pill").textContent = `Strategy v${sg.version || 0} · Gen ${(sg.improver || {}).generation || 0}`;
+      $("hitl-box").hidden = true;
+      $("graph-status").textContent = approved ? "PROMOTED & VERIFIED" : "REJECTED (BASELINE KEPT)";
+      $("graph-status").className = approved ? "tag" : "tag amber";
+      renderGraph(res.trace || [], null, !approved);
+      renderReport(res.report);
+      $("approve-btn").disabled = $("reject-btn").disabled = false;
+    }
+
+    $("approve-btn").onclick = () => sendDecision(true);
+    $("reject-btn").onclick = () => sendDecision(false);
+
+    $("gen-btn").onclick = async () => {
+      const r = await fetch("/api/generate", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ revision: currentRev, prompt: $("prompt-input").value })
+      });
+      const d = await r.json();
+      if (!r.ok) { $("gen-out").textContent = `拦截/未支持：${d.detail}`; return; }
+      currentRev = d.revision;
+      $("gen-out").textContent = JSON.stringify({ revision: d.revision, note: d.versions?.[0]?.note, config: d.config }, null, 2);
+    };
+
+    boot();
+  </script>
+</body>
+</html>

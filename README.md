@@ -1,6 +1,27 @@
-# 场序 · 电商营销活动搭建 Agent
+# 场序 · Campaign Studio (LangGraph RSI + HITL Governance)
 
 运营工作台、手机活动页、领券服务和浏览器验收共用一套活动配置。可以用中文修改活动，点选某个组件限制改动范围，发布一个版本，再从请求和领取记录中复盘一次真实的界面故障。
+
+## LangGraph 5 节点 RSI 治理工作台（`/rsi`）
+
+将原本隐式的策略进化闭环（`evolve_strategy`）重构为显式 **5 节点 LangGraph StateGraph**（`server/langgraph_evolve.py`），挂接 `SqliteSaver` 持久化检查点与 `interrupt()` 人工审批门（HITL），在保持原有 27 项测试逐字节一致的前提下实现断点恢复、批准晋升与拒绝回退。
+
+![Campaign Studio LangGraph RSI Workbench](docs/screenshots/campaign-rsi.png)
+
+*图 1：`/rsi` 商业级治理工作台——5 节点 LangGraph 状态图、隐藏测试集对比（9/12 → 12/12）与实时 Prompt 评测。*
+
+![LangGraph HITL Interrupt Gate](docs/screenshots/campaign-rsi-hitl.png)
+
+*图 2：在 `hitl_approval_gate` 节点挂起，展示 Laplace 权重变化与 A/B 分叉收益，等待人工 Approve / Reject（`Command(resume=...)`）。*
+
+| 工作台视图 | 移动端消费者核销页 |
+| :---: | :---: |
+| ![Campaign Editor](docs/screenshots/campaign-editor.png) | ![Mobile Storefront](docs/screenshots/campaign-mobile.png) |
+
+### 新增 LangGraph API & 测试
+- `POST /api/agent/evolve/propose`：执行 `replay_failures → learn_weights → ab_fork_trials` 并在 `hitl_approval_gate` 挂起。
+- `POST /api/agent/evolve/decide`：携带 `thread_id` 与 `approved` 恢复执行 `promote_and_verify` 或安全回退。
+- `python -m pytest -q server/test_api.py server/agent_test.py server/test_langgraph_evolve.py`：**32 passed, 7 subtests passed**。
 
 ## 快速启动
 

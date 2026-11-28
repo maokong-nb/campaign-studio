@@ -5,15 +5,24 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+from uuid import uuid4
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from sqlalchemy import text
 
 from . import agent_engine, browser_audit
 from .database import Receipt, Store, Version, append_version, claimed_count, state, studio_row
+from .langgraph_evolve import GRAPH_TOPOLOGY, resume_evolve_graph, run_evolve_graph
 from .schemas import Campaign, Claim, Draft, Generate, Identity, Mutation, Restore, SessionToken
+
+
+class DecidePayload(BaseModel):
+    revision: int
+    thread_id: str
+    approved: bool
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = [
@@ -168,6 +177,69 @@ def create_app(database_url=None, dist_dir=None):
             if revised != config or previous != strategy:
                 append_version(db, studio, revised, "运行回归并更新生成策略")
             return {**state(db, studio), "report": report}
+
+    @app.get("/api/agent/graph")
+    def agent_graph():
+        return GRAPH_TOPOLOGY
+
+    def _ckpt_path() -> Path:
+        p = Path(app.state.store.engine.url.database or "studio.db")
+        return p.with_name(p.stem + "_lg_ckpt.db") if str(p) != ":memory:" else Path("lg_ckpt.db")
+
+    @app.post("/api/agent/evolve/propose")
+    def evolve_propose(body: Mutation):
+        _, previous, evidence = agent_input(body.revision)
+        verified_failure = (
+            evidence.get("revision") == body.revision
+            and evidence.get("status") == "failed"
+            and evidence.get("finding") == "unreconciled_commit"
+        )
+        tid = f"evolve-{body.revision}-{uuid4().hex[:8]}"
+        return run_evolve_graph(
+            previous,
+            evidence if verified_failure else None,
+            require_hitl=True,
+            thread_id=tid,
+            db_path=_ckpt_path(),
+        )
+
+    @app.post("/api/agent/evolve/decide")
+    def evolve_decide(body: DecidePayload):
+        config, previous, evidence = agent_input(body.revision)
+        verified_failure = (
+            evidence.get("revision") == body.revision
+            and evidence.get("status") == "failed"
+            and evidence.get("finding") == "unreconciled_commit"
+        )
+        resumed = resume_evolve_graph(body.thread_id, body.approved, _ckpt_path())
+        strategy, report = resumed["strategy"], resumed["report"]
+        revised = checked_config({**config, "recoverTimeout": strategy["recoverTimeout"]})
+        with app.state.store.transaction(write=True) as db:
+            studio = studio_row(db, lock=True)
+            assert_revision(studio, body.revision)
+            if verified_failure:
+                report["steps"] = [
+                    {
+                        "title": "浏览器复现领券超时",
+                        "detail": f"版本 {body.revision} 的实际浏览器验收发现发券已入账，页面未核对结果。",
+                    },
+                    *report["steps"],
+                ]
+                report["browserEvidence"] = evidence
+            studio.strategy, studio.report = strategy, report
+            if body.approved and (revised != config or previous != strategy):
+                append_version(db, studio, revised, "LangGraph HITL 审批晋升策略")
+            return {
+                "status": resumed["status"],
+                "trace": resumed["trace"],
+                **state(db, studio),
+                "report": report,
+            }
+
+    @app.get("/rsi", include_in_schema=False)
+    def rsi_studio():
+        page = Path(__file__).with_name("rsi_studio.html")
+        return FileResponse(page, headers={"Cache-Control": "no-cache"})
 
     def coupon(preview, identity, browser, submit, audit_cookie=""):
         with app.state.store.transaction(write=submit) as db:
