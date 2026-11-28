@@ -89,6 +89,11 @@ class LangGraphEvolveTests(unittest.TestCase):
                 self.assertEqual(decided["status"], "promoted")
                 self.assertGreater(decided["report"]["after"], decided["report"]["before"])
 
+                hist = client.get("/api/agent/evolve/history").json()
+                self.assertTrue(hist["ckpt_exists"])
+                self.assertGreater(hist["ckpt_size_bytes"], 0)
+                self.assertTrue(any("LangGraph HITL" in v["note"] for v in hist["versions"]))
+
 
 if __name__ == "__main__":
     unittest.main()

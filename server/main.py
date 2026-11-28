@@ -236,6 +236,30 @@ def create_app(database_url=None, dist_dir=None):
                 "report": report,
             }
 
+    @app.get("/api/agent/evolve/history")
+    def evolve_history():
+        ckpt = _ckpt_path()
+        with app.state.store.transaction(write=False) as db:
+            rows = (
+                db.query(Version)
+                .order_by(Version.revision.desc())
+                .limit(12)
+                .all()
+            )
+            versions = [
+                {
+                    "revision": r.revision,
+                    "note": r.note,
+                    "recoverTimeout": bool((r.config or {}).get("recoverTimeout")),
+                }
+                for r in rows
+            ]
+        return {
+            "ckpt_exists": ckpt.exists(),
+            "ckpt_size_bytes": ckpt.stat().st_size if ckpt.exists() else 0,
+            "versions": versions,
+        }
+
     @app.get("/rsi", include_in_schema=False)
     def rsi_studio():
         page = Path(__file__).with_name("rsi_studio.html")
