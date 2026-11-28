@@ -126,3 +126,15 @@ python3 start.py
 ### 使用范围
 
 这是本机单活动工作室，商品目录内置三件演示商品，发布目标是本服务的 `/live`。演示身份由浏览器选择，适合个人面试展示。接入公共网络和真实商家前，需要实现运营鉴权、用户登录和商家商品/券服务。真实模型端点需要自行配置账户；自动化测试对兼容接口使用受控响应。
+
+## 本机验证记录（2026-11-28，Windows 11 + Python 3.13）
+
+- `python -m pytest -q server/test_api.py server/agent_test.py`：27 项测试 + 7 项子测试全部通过（含并发领券不超卖、版本冲突 409、草稿/正式发布隔离）。修复了一处 Windows 下测试写文件缺少 `encoding="utf-8"` 导致的编码失败。
+- `python -m server.agent_eval --rounds 3`：确定性离线评估，隐藏集得分 4 → 9（共 12 项），排序权重随报告输出。
+- `python -m tests.browser_flow --screenshots qa-images`：真实 Chrome 端到端验收通过。初始策略在“响应丢失”故障下复现 `unreconciled_commit`（服务端已发券、页面显示超时）；点“改进策略”后复验为 `reconciled_commit`（客户端自动回查领取记录并恢复状态）。同起点排序器比较：起始生成器 4、旧排序器 8、新排序器 9 / 12，全程无页面脚本错误。
+
+| 运营工作台（桌面） | 消费者活动页（手机） | 工作台（手机） |
+| --- | --- | --- |
+| ![运营工作台](qa-images/editor.png) | ![消费者活动页](qa-images/consumer-mobile.png) | ![工作台移动端](qa-images/editor-mobile.png) |
+
+浏览器验收优先使用系统 Chrome；也可用 `CAMPAIGN_CHROME` 指定浏览器路径，或运行 `python -m scripts.setup_browser` 下载 Playwright Chromium。
