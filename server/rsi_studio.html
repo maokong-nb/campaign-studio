@@ -9,110 +9,161 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #d7d8dc; --canvas: #f5f5f7; --card: #ffffff; --card-alt: #f8f8fa; --dock: #ededf0;
-      --fg: #141416; --body: #2c2c30; --mut: #6e6e73; --line: rgba(0, 0, 0, 0.06);
-      --teal: #e05636; --teal-soft: rgba(224,86,54,.11); --amber: #c2410c; --amber-soft: rgba(224,86,54,.12);
-      --bad: #dc2626; --bad-soft: rgba(220,38,38,.10); --mono: "JetBrains Mono", ui-monospace, monospace;
+      --bg: #e7ddd4;
+      --glass: rgba(255, 250, 246, 0.72);
+      --glass-deep: rgba(74, 52, 41, 0.78);
+      --card-alt: rgba(255, 255, 255, 0.52);
+      --fg: #1f1714;
+      --body: #3e312b;
+      --mut: #7c695e;
+      --line: rgba(91, 64, 50, 0.12);
+      --teal: #b45309;
+      --teal-soft: rgba(180, 83, 9, 0.12);
+      --amber: #c2410c;
+      --amber-soft: rgba(194, 65, 12, 0.14);
+      --bad: #b91c1c;
+      --bad-soft: rgba(185, 28, 28, 0.12);
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      --sans: "Plus Jakarta Sans", "Inter", "Microsoft YaHei", sans-serif;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0; min-height: 100vh; padding: 14px 18px 28px;
-      background: linear-gradient(145deg, #d7d8dc 0%, #c8c9ce 100%);
-      color: var(--body); font: 13.5px/1.55 "Inter", "Plus Jakarta Sans", "Microsoft YaHei", sans-serif;
+      margin: 0; min-height: 100vh; padding: 18px;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(217, 119, 6, 0.24) 0%, transparent 45%),
+        linear-gradient(165deg, #f3ebe4 0%, #dfc9b8 48%, #7a5642 100%);
+      color: var(--body); font: 13.5px/1.55 var(--sans);
     }
+    .cosmo-frame {
+      max-width: 1420px; margin: 0 auto; border-radius: 22px; overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 34%, rgba(234, 88, 12, 0.14) 0%, transparent 48%),
+        linear-gradient(180deg, rgba(246, 239, 233, 0.92) 0%, rgba(198, 168, 147, 0.85) 55%, rgba(99, 69, 53, 0.92) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 30px 80px rgba(45, 29, 20, 0.22);
+      padding: 18px 22px 24px;
+    }
+    /* Minimalist Editorial Topbar (Ref 3 COSMO) */
     .topbar {
-      max-width: 1440px; margin: 0 auto 14px; background: #232325; color: #f4f4f6;
-      border-radius: 18px; box-shadow: 0 12px 32px rgba(0,0,0,.14); position: relative; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      padding: 4px 4px 16px; border-bottom: 1px solid var(--line); margin-bottom: 16px;
     }
-    .topbar-inner { padding: 11px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
     .mark {
-      width: 32px; height: 32px; border-radius: 999px; background: linear-gradient(135deg,#e05636,#f07b5f);
-      color: #fff; font: 700 11.5px var(--mono); display: grid; place-items: center; box-shadow: 0 4px 12px rgba(224,86,54,0.35);
+      width: 28px; height: 28px; border-radius: 8px; background: var(--fg); color: #fff;
+      font: 700 11px var(--mono); display: grid; place-items: center;
     }
-    .brand h1 { margin: 0; font-size: 15.5px; color: #fff; font-weight: 600; }
-    .brand small { display: block; font-size: 11px; color: #a1a1aa; }
+    .brand h1 { margin: 0; font-size: 15.5px; color: var(--fg); font-weight: 700; letter-spacing: -0.02em; }
+    .brand small { display: block; font-size: 11px; color: var(--mut); }
     .pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .pill { font: 600 11px var(--mono); padding: 4px 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.08); color: #e4e4e7; text-decoration: none; }
-    .pill.ok { border-color: rgba(52,211,153,.28); background: rgba(52,211,153,.14); color: #34d399; }
-    .pill.warn { border-color: rgba(251,191,36,.32); background: rgba(251,191,36,.14); color: #fbbf24; }
-    .panel .pill { background: #f3f4f6; color: var(--fg); border-color: rgba(0,0,0,0.09); font-family: inherit; font-weight: 600; cursor: pointer; }
-    .panel .pill:hover { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
-
-    .wrap {
-      max-width: 1440px; margin: 0 auto; padding: 18px;
-      background: var(--canvas); border-radius: 24px; box-shadow: 0 24px 60px rgba(0,0,0,.10);
+    .pill {
+      font: 600 11px var(--mono); padding: 4px 11px; border-radius: 999px;
+      border: 1px solid var(--line); background: rgba(255,255,255,0.65); color: var(--fg); text-decoration: none;
     }
-    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.035); }
-    .phead { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
-    .ptitle { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--fg); display: flex; align-items: center; gap: 8px; }
-    .tag { font: 600 10.5px var(--mono); padding: 2px 8px; border-radius: 999px; background: var(--teal-soft); color: var(--teal); }
-    .tag.amber { background: var(--amber-soft); color: #c2410c; }
+    .pill.ok { border-color: rgba(180,83,9,0.28); background: rgba(255,247,237,0.85); color: #9a3412; }
+    .pill:hover { background: var(--fg); color: #fff; }
 
-    /* 5-Node LangGraph Topology Bar */
+    /* Hero Strip matching Ref 3 Corner Telemetry + Center Focal Title */
+    .cosmo-hero {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 960px) { .cosmo-hero { grid-template-columns: 1fr; text-align: center; } }
+    .cosmo-kpi-pair { display: flex; gap: 22px; }
+    .cosmo-kpi small { display: block; font-size: 10.5px; color: var(--mut); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .cosmo-kpi strong { font: 700 24px/1.1 var(--sans); color: var(--fg); letter-spacing: -0.02em; }
+    .cosmo-center { text-align: center; }
+    .cosmo-pill { display: inline-block; font: 600 10.5px var(--mono); padding: 3px 12px; border-radius: 999px; background: rgba(255,255,255,0.65); border: 1px solid var(--line); color: var(--body); margin-bottom: 4px; }
+    .cosmo-center h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--fg); }
+
+    .panel {
+      background: var(--glass); backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 18px;
+      padding: 15px 17px; margin-bottom: 14px;
+      box-shadow: 0 12px 32px rgba(58, 38, 26, 0.08);
+    }
+    .phead { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .ptitle { margin: 0; font-size: 14px; font-weight: 700; color: var(--fg); display: flex; align-items: center; gap: 8px; }
+    .tag { font: 600 10.5px var(--mono); padding: 2px 8px; border-radius: 999px; background: var(--teal-soft); color: var(--teal); }
+    .tag.amber { background: var(--amber-soft); color: var(--amber); }
+
     .graph-flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
     @media (max-width: 960px) { .graph-flow { grid-template-columns: 1fr; } }
     .gnode {
-      border: 1px solid var(--line); border-radius: 13px; padding: 10px 12px; background: var(--card-alt);
+      border: 1px solid var(--line); border-radius: 13px; padding: 10px 12px; background: rgba(255,255,255,0.58);
       position: relative; transition: all .2s;
     }
-    .gnode.done { border-color: rgba(27,138,90,.4); background: #eefaf4; }
-    .gnode.interrupted { border-color: var(--teal); background: #fff; box-shadow: 0 4px 14px rgba(224,86,54,.18); }
+    .gnode.done { border-color: rgba(180,83,9,0.4); background: rgba(255,247,237,0.85); }
+    .gnode.interrupted { border-color: #ea580c; background: #fff; box-shadow: 0 6px 18px rgba(234,88,12,0.22); }
     .gnode.rejected { border-color: var(--bad); background: var(--bad-soft); }
-    .gnode small { font: 600 10.5px var(--mono); color: var(--mut); display: block; }
-    .gnode strong { display: block; font-size: 13px; color: var(--fg); margin: 2px 0; }
-    .gnode span { font-size: 11.5px; color: var(--mut); }
+    .gnode small { font: 600 10px var(--mono); color: var(--mut); display: block; }
+    .gnode strong { display: block; font-size: 12.5px; color: var(--fg); margin: 2px 0; }
+    .gnode span { font-size: 11px; color: var(--mut); }
 
-    .grid { display: grid; grid-template-columns: minmax(340px, 4.5fr) minmax(480px, 7.5fr); gap: 16px; align-items: start; }
+    .grid { display: grid; grid-template-columns: minmax(340px, 4.4fr) minmax(480px, 7.6fr); gap: 16px; align-items: start; }
     @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
 
-    button { font: 600 12px inherit; border-radius: 999px; padding: 7px 14px; cursor: pointer; border: 1px solid rgba(0,0,0,0.09); background: #fff; color: var(--fg); }
-    button.primary { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
-    button.amber { background: var(--teal); color: #fff; border-color: var(--teal); }
+    button { font: 600 12px inherit; border-radius: 999px; padding: 7px 14px; cursor: pointer; border: 1px solid var(--line); background: rgba(255,255,255,0.82); color: var(--fg); }
+    button.primary { background: #261b17; color: #fff; border-color: #261b17; }
+    button.amber { background: #c2410c; color: #fff; border-color: #c2410c; }
     button.danger { background: var(--bad); color: #fff; border-color: var(--bad); }
     button:disabled { opacity: .5; cursor: not-allowed; }
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 
-    .hitl-box { border: 1.5px solid var(--amber); background: #fffbeb; border-radius: 12px; padding: 14px; margin-top: 12px; }
-    .hitl-box h3 { margin: 0 0 6px; font-size: 14px; color: #92400e; }
-    .trial-row { display: flex; justify-content: space-between; font: 12px var(--mono); padding: 4px 0; border-top: 1px dashed rgba(217,119,6,.3); }
+    .hitl-box { border: 1.5px solid #ea580c; background: rgba(255, 247, 237, 0.92); border-radius: 12px; padding: 14px; margin-top: 12px; }
+    .hitl-box h3 { margin: 0 0 6px; font-size: 13.5px; color: #9a3412; }
+    .trial-row { display: flex; justify-content: space-between; font: 11.5px var(--mono); padding: 4px 0; border-top: 1px dashed rgba(180,83,9,.28); }
 
-    textarea { width: 100%; min-height: 64px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font: inherit; }
-    .out-pre { margin: 10px 0 0; background: #0f172a; color: #e2e8f0; border-radius: 9px; padding: 10px 12px; font: 11.5px/1.5 var(--mono); max-height: 220px; overflow: auto; }
+    textarea { width: 100%; min-height: 60px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; background: rgba(255,255,255,0.75); color: var(--fg); }
+    .out-pre { margin: 10px 0 0; background: #221814; color: #f5ebe1; border-radius: 10px; padding: 10px 12px; font: 11.5px/1.5 var(--mono); max-height: 200px; overflow: auto; }
 
     .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 720px) { .charts { grid-template-columns: 1fr; } }
-    .chart-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--card-alt); }
-    .chart-box h3 { margin: 0 0 8px; font-size: 13px; color: var(--fg); display: flex; justify-content: space-between; }
+    .chart-box { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: rgba(255,255,255,0.56); }
+    .chart-box h3 { margin: 0 0 8px; font-size: 12.5px; color: var(--fg); display: flex; justify-content: space-between; }
     .w-row { display: grid; grid-template-columns: 115px 1fr 56px; gap: 8px; align-items: center; font-size: 12px; margin-bottom: 7px; }
-    .w-track { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; }
-    .w-fill { height: 100%; background: var(--teal); border-radius: 999px; }
+    .w-track { height: 7px; background: rgba(91,64,50,0.12); border-radius: 999px; overflow: hidden; }
+    .w-fill { height: 100%; background: linear-gradient(90deg, #b45309, #ea580c); border-radius: 999px; }
 
-    .hidden-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 8px; margin-top: 10px; }
-    .hcase { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font: 11.5px var(--mono); background: var(--card-alt); display: flex; justify-content: space-between; }
-    .hcase.improved { border-color: rgba(15,118,110,.4); background: #f0fdfa; color: var(--teal); font-weight: 600; }
+    .hidden-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 7px; margin-top: 10px; }
+    .hcase { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: 11px var(--mono); background: rgba(255,255,255,0.6); display: flex; justify-content: space-between; }
+    .hcase.improved { border-color: rgba(180,83,9,0.45); background: #fff7ed; color: #9a3412; font-weight: 600; }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
+  <div class="cosmo-frame">
+    <header class="topbar">
       <div class="brand">
         <div class="mark">LG</div>
         <div>
-          <h1>Campaign Studio · LangGraph RSI 策略自进化与 HITL 治理台</h1>
-          <small>5-Node LangGraph StateGraph · SqliteSaver Checkpointer · Human-in-the-Loop Interrupt · Held-Out Guardrails</small>
+          <h1>CAMPAIGN STUDIO™</h1>
+          <small>5-Node LangGraph StateGraph · SqliteSaver · HITL Interrupt</small>
         </div>
       </div>
       <div class="pills">
         <span class="pill ok" id="strat-pill">Strategy v0 · Gen 0</span>
         <span class="pill" id="score-pill">Hidden Eval: --</span>
-        <a class="pill" href="/" target="_blank">活动落地页编辑器 ↗</a>
-        <a class="pill" href="/docs" target="_blank">API 文档 ↗</a>
+        <a class="pill" href="/" target="_blank">落地页编辑器 ↗</a>
+        <a class="pill" href="/live" target="_blank">消费者页 (/live) ↗</a>
+        <a class="pill" href="/docs" target="_blank">API ↗</a>
+      </div>
+    </header>
+
+    <div class="cosmo-hero">
+      <div class="cosmo-kpi-pair">
+        <div class="cosmo-kpi"><small>Held-Out Guardrail</small><strong>12 / 12</strong></div>
+        <div class="cosmo-kpi"><small>Checkpointer</small><strong>SqliteSaver</strong></div>
+      </div>
+      <div class="cosmo-center">
+        <span class="cosmo-pill">RSI GOVERNANCE</span>
+        <h2>LANGGRAPH / ZONE 5</h2>
+      </div>
+      <div class="cosmo-kpi-pair" style="justify-content:flex-end">
+        <div class="cosmo-kpi"><small>HITL Gate</small><strong>Node 4</strong></div>
+        <div class="cosmo-kpi"><small>Policy Fork</small><strong>A / B</strong></div>
       </div>
     </div>
-  </header>
 
-  <main class="wrap">
     <section class="panel">
       <div class="phead">
         <h2 class="ptitle">LangGraph 5 节点显式状态机 <span class="tag" id="graph-status">READY</span></h2>
@@ -127,7 +178,7 @@
           <div class="phead">
             <h2 class="ptitle">RSI 策略自进化与 HITL 审批门 <span class="tag amber">INTERRUPT()</span></h2>
           </div>
-          <p style="margin:0 0 8px;font-size:13px;color:var(--mut)">
+          <p style="margin:0 0 8px;font-size:12.5px;color:var(--mut)">
             点击「提议演化」后，LangGraph 将回放失败轨迹、学习 Laplace 权重并完成 A/B 分叉试验，随后在 <strong>Node 4</strong> 挂起等待人工审批晋升。
           </p>
           <div class="btn-row">
@@ -135,7 +186,7 @@
           </div>
           <div class="hitl-box" id="hitl-box" hidden>
             <h3>⚠ HITL 中断等待审批：是否晋升候选策略？</h3>
-            <div id="hitl-details" style="font-size:12.5px"></div>
+            <div id="hitl-details" style="font-size:12px"></div>
             <div class="btn-row">
               <button class="primary" id="approve-btn" type="button">✓ 批准晋升并运行隐藏集验收</button>
               <button class="danger" id="reject-btn" type="button">✕ 拒绝晋升（保留原策略）</button>
@@ -143,9 +194,9 @@
           </div>
         </section>
 
-        <section class="panel">
+        <section class="panel" style="margin-bottom:0">
           <div class="phead">
-            <h2 class="ptitle">活动规则生成实测 <span class="tag">LIVE PROMPT → CONFIG</span></h2>
+            <h2 class="ptitle">活动规则生成实测 <span class="tag">PROMPT → CONFIG</span></h2>
           </div>
           <textarea id="prompt-input">发券上限改为八百张，会员专享，行动按钮改为「马上领」</textarea>
           <div class="btn-row">
@@ -175,15 +226,12 @@
         <section class="panel">
           <div class="phead">
             <h2 class="ptitle">隐藏测试集逐项验收矩阵 (Held-Out Guardrail) <span class="tag" id="hidden-meta">--</span></h2>
-            <div style="display:flex;gap:8px;align-items:center">
-              <a class="pill" href="/live" target="_blank">消费者落地页 (/live) ↗</a>
-              <button type="button" id="export-rsi-btn">导出治理报告 (.json)</button>
-            </div>
+            <button type="button" id="export-rsi-btn">导出治理报告 (.json)</button>
           </div>
           <div class="hidden-grid" id="hidden-grid"></div>
         </section>
 
-        <section class="panel">
+        <section class="panel" style="margin-bottom:0">
           <div class="phead">
             <h2 class="ptitle">SqliteSaver 检查点与演化审计日志 <span class="tag" id="ckpt-meta">--</span></h2>
           </div>
@@ -191,7 +239,7 @@
         </section>
       </div>
     </div>
-  </main>
+  </div>
 
   <script>
     const $ = (id) => document.getElementById(id);
