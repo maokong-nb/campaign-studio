@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campaign-studio
+  labels:
+    app: campaign-studio
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: campaign-studio
+  template:
+    metadata:
+      labels:
+        app: campaign-studio
+    spec:
+      containers:
+        - name: app
+          image: campaign-studio:latest
+          ports:
+            - containerPort: 8000
+          livenessProbe:
+            httpGet:
+              path: /api/agent/graph
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: campaign-studio-svc
+spec:
+  selector:
+    app: campaign-studio
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
+  type: ClusterIP
