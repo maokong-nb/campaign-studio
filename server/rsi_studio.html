@@ -159,8 +159,19 @@
         <section class="panel">
           <div class="phead">
             <h2 class="ptitle">隐藏测试集逐项验收矩阵 (Held-Out Guardrail) <span class="tag" id="hidden-meta">--</span></h2>
+            <div style="display:flex;gap:8px;align-items:center">
+              <a class="pill" href="/live" target="_blank">消费者落地页 (/live) ↗</a>
+              <button type="button" id="export-rsi-btn">导出治理报告 (.json)</button>
+            </div>
           </div>
           <div class="hidden-grid" id="hidden-grid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="phead">
+            <h2 class="ptitle">SqliteSaver 检查点与演化审计日志 <span class="tag" id="ckpt-meta">--</span></h2>
+          </div>
+          <div id="history-list" style="display:flex;flex-direction:column;gap:6px;font-size:12px"></div>
         </section>
       </div>
     </div>
@@ -218,6 +229,18 @@
         </div>`).join("");
     }
 
+    let latestReport = null;
+    async function loadHistory() {
+      const h = await (await fetch("/api/agent/evolve/history")).json();
+      $("ckpt-meta").textContent = h.ckpt_exists ? `SqliteSaver: ${(h.ckpt_size_bytes / 1024).toFixed(1)} KB` : "SqliteSaver: Ready";
+      $("history-list").innerHTML = (h.versions || []).slice(0, 6).map(v => `
+        <div class="trial-row">
+          <span><strong>rev ${v.revision}</strong> · ${v.note || "初始版本"}</span>
+          <span class="tag ${v.recoverTimeout ? "" : "amber"}">recoverTimeout: ${v.recoverTimeout ? "true" : "false"}</span>
+        </div>
+      `).join("");
+    }
+
     async function boot() {
       topology = await (await fetch("/api/agent/graph")).json();
       renderGraph();
@@ -226,7 +249,8 @@
       const sg = st.strategy || {};
       $("strat-pill").textContent = `Strategy v${sg.version || 0} · Gen ${(sg.improver || {}).generation || 0}`;
       const rep = await (await fetch("/api/agent/report")).json();
-      if (rep) renderReport(rep);
+      if (rep) { latestReport = rep; renderReport(rep); }
+      await loadHistory();
     }
 
     $("propose-btn").onclick = async () => {
@@ -260,9 +284,20 @@
       $("graph-status").textContent = approved ? "PROMOTED & VERIFIED" : "REJECTED (BASELINE KEPT)";
       $("graph-status").className = approved ? "tag" : "tag amber";
       renderGraph(res.trace || [], null, !approved);
+      latestReport = res.report;
       renderReport(res.report);
+      await loadHistory();
       $("approve-btn").disabled = $("reject-btn").disabled = false;
     }
+
+    $("export-rsi-btn").onclick = () => {
+      const payload = { revision: currentRev, report: latestReport, exported_at: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `campaign-rsi-audit-rev${currentRev}.json`;
+      a.click();
+    };
 
     $("approve-btn").onclick = () => sendDecision(true);
     $("reject-btn").onclick = () => sendDecision(false);
