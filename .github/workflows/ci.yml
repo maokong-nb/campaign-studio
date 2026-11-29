@@ -8,5 +8,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r server/requirements-dev.txt -c server/requirements.lock
+      - run: pip install -r server/requirements-dev.txt -c server/requirements.lock && pip install langgraph langgraph-checkpoint-sqlite
       - run: python -m pytest -q server/test_api.py server/agent_test.py server/test_langgraph_evolve.py
